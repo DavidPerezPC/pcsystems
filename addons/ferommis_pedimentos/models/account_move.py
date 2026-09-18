@@ -73,7 +73,7 @@ class AccountMove(models.Model):
                 continue
             new_label = self._ferommis_label_with_customs(line.name, line_costs)
             if new_label != line.name:
-                line.name = new_label
+                line._ferommis_write_label(new_label)
                 labeled += 1
         return labeled
 
@@ -100,8 +100,8 @@ class AccountMove(models.Model):
             # El más representativo primero: es el que el CFDI muestra al principio.
             numbers = sorted(qty_by_number, key=lambda n: (-qty_by_number[n], n))
             line.l10n_mx_edi_customs_number = ",".join(numbers)
-            line.name = self._ferommis_label_with_customs(
-                line.name, [cost_by_number[n] for n in numbers])
+            line._ferommis_write_label(self._ferommis_label_with_customs(
+                line.name, [cost_by_number[n] for n in numbers]))
             assigned += 1
         return assigned
 
@@ -129,6 +129,21 @@ class AccountMove(models.Model):
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
+
+    # Campos de importe que ningún cambio de etiqueta debe recalcular.
+    _FEROMMIS_PROTECTED_ON_LABEL = ("price_unit", "discount", "tax_ids")
+
+    def _ferommis_write_label(self, label):
+        """Escribe la etiqueta sin que se recalcule el precio.
+
+        bi_manual_currency_exchange_rate declara `_compute_price_unit` con dependencia
+        en `name`, así que cualquier cambio de etiqueta vuelve a tomar el precio de la
+        lista del producto, que en FEROMMIS es cero. La factura ya trae el precio
+        pactado en el pedido: aquí solo se documenta el pedimento, nunca se reprecia.
+        """
+        fields_to_protect = [self._fields[f] for f in self._FEROMMIS_PROTECTED_ON_LABEL if f in self._fields]
+        with self.env.protecting(fields_to_protect, self):
+            self.name = label
 
     def _ferommis_customs_origins(self):
         """Capas PEPS que surtieron cada línea de factura, por id de línea."""
