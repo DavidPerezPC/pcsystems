@@ -21,34 +21,64 @@ class AccountMove(models.Model):
         Sirve para el caso en que la entrega se validó después de haber publicado la
         factura. Solo tiene efecto sobre el CFDI si todavía no se ha timbrado.
         """
-        assigned = self._ferommis_assign_customs_numbers()
-        if not assigned:
+        assigned, labeled = self._ferommis_assign_customs_numbers()
+        if not assigned and not labeled:
             raise UserError(_(
-                "No se encontró pedimento para ninguna línea. Revise que la entrega esté "
-                "validada y que la recepción de la mercancía tenga su costo en destino "
-                "con número de pedimento."))
+                "No hubo nada que asignar. Si la línea no tiene pedimento, revise que la "
+                "entrega esté validada y que la recepción de la mercancía tenga su costo en "
+                "destino con número de pedimento. Si ya lo tiene, la fecha ya estaba en la "
+                "etiqueta o el número no corresponde a ningún costo en destino."))
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
                 "type": "success",
                 "title": _("Pedimentos asignados"),
-                "message": _("Se asignó el pedimento a %s línea(s).", assigned),
+                "message": _(
+                    "Pedimento asignado en %(assigned)s línea(s); fecha agregada a la "
+                    "etiqueta en %(labeled)s línea(s).", assigned=assigned, labeled=labeled),
                 "next": {"type": "ir.actions.act_window_close"},
             },
         }
 
     def _ferommis_assign_customs_numbers(self):
-        """Escribe el pedimento en las líneas que aún no lo tienen. Devuelve cuántas."""
-        lines = self.filtered(
+        """Escribe el pedimento en las líneas que aún no lo tienen y completa la fecha en
+        la etiqueta de las que ya lo traen. Devuelve (líneas asignadas, etiquetas completadas)."""
+        product_lines = self.filtered(
             lambda m: m.is_sale_document() and m.company_id.country_code == "MX"
-        ).invoice_line_ids.filtered(
-            lambda l: l.display_type == "product"
-            and l.product_id
-            and not l.l10n_mx_edi_customs_number
-        )
+        ).invoice_line_ids.filtered(lambda l: l.display_type == "product" and l.product_id)
+        lines = product_lines.filtered(lambda l: not l.l10n_mx_edi_customs_number)
+        assigned = self._ferommis_assign_from_origins(lines) if lines else 0
+        labeled = self._ferommis_complete_labels(product_lines - lines)
+        return assigned, labeled
+
+    def _ferommis_complete_labels(self, lines):
+        """Agrega la fecha a la etiqueta de líneas que ya traen pedimento (asignado antes
+        de esta versión o capturado a mano). No toca el número. Devuelve cuántas."""
         if not lines:
             return 0
+        costs = self.env["stock.landed.cost"].sudo().search([
+            ("state", "=", "done"),
+            ("l10n_mx_edi_customs_number", "!=", False),
+        ])
+        cost_by_number = {c.l10n_mx_edi_customs_number.strip(): c for c in costs}
+        labeled = 0
+        for line in lines:
+            line_costs = [
+                cost_by_number[number]
+                for number in line._l10n_mx_edi_get_custom_numbers()
+                if number in cost_by_number
+            ]
+            if not line_costs:
+                continue
+            new_label = self._ferommis_label_with_customs(line.name, line_costs)
+            if new_label != line.name:
+                line.name = new_label
+                labeled += 1
+        return labeled
+
+    def _ferommis_assign_from_origins(self, lines):
+        """Resuelve el pedimento de cada línea a partir de sus capas PEPS. Devuelve cuántas."""
 
         # Un solo recorrido por todas las líneas para no consultar por factura.
         origins_by_line = lines._ferommis_customs_origins()

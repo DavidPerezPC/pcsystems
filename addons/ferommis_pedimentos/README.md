@@ -67,8 +67,9 @@ esté validada. En ese caso no hay capa PEPS que consultar y la línea sale sin 
 (en los datos de 2026 pasa en cerca del 3 % de las líneas).
 
 Para esos casos está la acción **Asignar pedimento (PEPS)** en el menú Acciones de la
-factura, que recalcula las líneas vacías. Solo cambia el CFDI si la factura todavía no se ha
-timbrado.
+factura. Hace dos cosas: asigna el pedimento a las líneas que no lo tienen, y completa la
+fecha en la etiqueta de las que ya lo traen (asignado por una versión anterior o capturado a
+mano) sin tocar el número. Solo cambia el CFDI si la factura todavía no se ha timbrado.
 
 ## Qué NO hace
 
