@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from odoo import _, models
+from odoo import _, api, models
 from odoo.exceptions import UserError
 
 
@@ -59,17 +59,42 @@ class AccountMove(models.Model):
         assigned = 0
         for line in lines:
             qty_by_number = defaultdict(float)
+            cost_by_number = {}
             for origin in origins_by_line.get(line.id, self.env["ferommis.customs.origin"]):
                 cost = costs_by_move.get(origin.in_move_id.id)
                 if cost:
                     qty_by_number[cost.l10n_mx_edi_customs_number] += origin.quantity
+                    cost_by_number.setdefault(cost.l10n_mx_edi_customs_number, cost)
             if not qty_by_number:
                 continue
             # El más representativo primero: es el que el CFDI muestra al principio.
             numbers = sorted(qty_by_number, key=lambda n: (-qty_by_number[n], n))
             line.l10n_mx_edi_customs_number = ",".join(numbers)
+            line.name = self._ferommis_label_with_customs(
+                line.name, [cost_by_number[n] for n in numbers])
             assigned += 1
         return assigned
+
+    @api.model
+    def _ferommis_label_with_customs(self, label, costs):
+        """Agrega al final de la etiqueta una línea por pedimento con su fecha.
+
+        La etiqueta de la línea es la Descripcion del concepto en el CFDI 4.0, y desde la
+        versión 3.3 el nodo InformacionAduanera ya no lleva fecha ni aduana; ponerla aquí
+        es la única forma de que quede en el comprobante.
+        """
+        extra = []
+        for cost in costs:
+            date = cost._ferommis_customs_date()
+            text = _("Pedimento %s", cost.l10n_mx_edi_customs_number)
+            if date:
+                text = _("Pedimento %(number)s del %(date)s",
+                         number=cost.l10n_mx_edi_customs_number, date=date.strftime("%d/%m/%Y"))
+            if text not in (label or ""):
+                extra.append(text)
+        if not extra:
+            return label
+        return "\n".join(filter(None, [(label or "").rstrip()] + extra))
 
 
 class AccountMoveLine(models.Model):

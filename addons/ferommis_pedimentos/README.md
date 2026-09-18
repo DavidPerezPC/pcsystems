@@ -36,6 +36,13 @@ recepción. Los números encontrados se escriben separados por coma, el más rep
 primero. `l10n_mx_edi_extended` los convierte en un nodo `InformacionAduanera` por pedimento
 dentro del concepto del CFDI.
 
+Además del número, se agrega al final de la **etiqueta de la línea** un renglón por
+pedimento con su fecha (`Pedimento 26  30  3591  6023882 del 29/08/2026`). La etiqueta es la
+`Descripcion` del concepto en el CFDI 4.0, y desde la versión 3.3 el nodo `InformacionAduanera`
+ya no lleva fecha ni aduana, así que es la única forma de que la fecha quede en el comprobante.
+La fecha es la capturada en aduana (`customs_date`, de `l10n_mx_improvements`) y, si no existe,
+la del costo en destino. No se duplica si la acción se vuelve a ejecutar.
+
 El pedimento **no** se congela al validar la entrega: se resuelve al facturar, porque es
 frecuente que el costo en destino se capture días después de que la mercancía ya salió.
 
