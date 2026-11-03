@@ -26,6 +26,8 @@ _logger = logging.getLogger(__name__)
 #     38: 'ieps_6_',
 # }
 MAPPED_TAXES = {
+     1: "iva_0_",
+     2: "iva_16_",
      3: "ret_iva_4_",
      4: "ret_iva_arr_",
      5: "ret_isr_arr_",
