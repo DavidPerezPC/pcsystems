@@ -1,6 +1,6 @@
 {    
     "name": "FEROMMIS Improvements ",
-    "version": "2.0",
+    "version": "2.1",
     "author": "PC Systems",
 	"website" : "http://pcsystems.mx",
     "category": "Accounting",
