@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_ferommis_root"
+              name="Gastos FEROMMIS"
+              web_icon="account,static/description/icon.png"
+              groups="ferommis_gastos_api.group_supervisor"
+              sequence="92"/>
+
+    <menuitem id="menu_batch"
+              name="Lotes de comprobación"
+              parent="menu_ferommis_root"
+              action="action_batch"
+              sequence="10"/>
+
+    <menuitem id="menu_config"
+              name="Configuración"
+              parent="menu_ferommis_root"
+              sequence="90"/>
+
+    <menuitem id="menu_collaborator_map"
+              name="Colaboradores"
+              parent="menu_config"
+              action="action_collaborator_map"
+              sequence="10"/>
+
+    <menuitem id="menu_product_catalog"
+              name="Catálogo DataPixel"
+              parent="menu_config"
+              action="action_product_catalog"
+              sequence="20"/>
+
+    <menuitem id="menu_tax_map"
+              name="Impuestos"
+              parent="menu_config"
+              action="action_tax_map"
+              sequence="30"/>
+
+    <menuitem id="menu_api_client"
+              name="Clientes de la API"
+              parent="menu_config"
+              action="action_api_client"
+              groups="base.group_system"
+              sequence="40"/>
+
+    <menuitem id="menu_api_log"
+              name="Bitácora de peticiones"
+              parent="menu_config"
+              action="action_api_log"
+              sequence="50"/>
+
+</odoo>

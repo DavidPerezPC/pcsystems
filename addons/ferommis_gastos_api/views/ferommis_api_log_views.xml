@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_api_log_list" model="ir.ui.view">
+        <field name="name">ferommis.api.log.list</field>
+        <field name="model">ferommis.api.log</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" default_order="create_date desc">
+                <field name="create_date" string="Fecha"/>
+                <field name="client_id"/>
+                <field name="method"/>
+                <field name="endpoint"/>
+                <field name="status_code" decoration-danger="status_code >= 400"
+                       decoration-success="status_code &lt; 300"/>
+                <field name="error_code"/>
+                <field name="duration_ms" string="ms"/>
+                <field name="remote_ip"/>
+                <field name="batch_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_api_log_form" model="ir.ui.view">
+        <field name="name">ferommis.api.log.form</field>
+        <field name="model">ferommis.api.log</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="request_id"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="client_id"/>
+                            <field name="method"/>
+                            <field name="endpoint"/>
+                            <field name="idempotency_key"/>
+                        </group>
+                        <group>
+                            <field name="status_code"/>
+                            <field name="error_code"/>
+                            <field name="duration_ms"/>
+                            <field name="remote_ip"/>
+                            <field name="batch_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Petición">
+                            <field name="request_body" widget="text"/>
+                        </page>
+                        <page string="Respuesta">
+                            <field name="response_body" widget="text"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_api_log" model="ir.actions.act_window">
+        <field name="name">Bitácora de peticiones</field>
+        <field name="res_model">ferommis.api.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,21 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_api_client_system,ferommis.api.client system,model_ferommis_api_client,base.group_system,1,1,1,1
+access_api_client_supervisor,ferommis.api.client supervisor,model_ferommis_api_client,ferommis_gastos_api.group_supervisor,1,0,0,0
+access_api_log_system,ferommis.api.log system,model_ferommis_api_log,base.group_system,1,1,1,1
+access_api_log_supervisor,ferommis.api.log supervisor,model_ferommis_api_log,ferommis_gastos_api.group_supervisor,1,0,0,0
+access_api_log_integracion,ferommis.api.log integracion,model_ferommis_api_log,ferommis_gastos_api.group_integracion,1,1,1,0
+access_batch_supervisor,ferommis.gastos.batch supervisor,model_ferommis_gastos_batch,ferommis_gastos_api.group_supervisor,1,1,0,0
+access_batch_integracion,ferommis.gastos.batch integracion,model_ferommis_gastos_batch,ferommis_gastos_api.group_integracion,1,1,1,0
+access_batch_manager,ferommis.gastos.batch manager,model_ferommis_gastos_batch,account.group_account_manager,1,1,1,1
+access_tax_map_manager,ferommis.tax.map manager,model_ferommis_tax_map,account.group_account_manager,1,1,1,1
+access_tax_map_integracion,ferommis.tax.map integracion,model_ferommis_tax_map,ferommis_gastos_api.group_integracion,1,0,0,0
+access_collaborator_map_manager,ferommis.collaborator.map manager,model_ferommis_collaborator_map,account.group_account_manager,1,1,1,1
+access_collaborator_map_integracion,ferommis.collaborator.map integracion,model_ferommis_collaborator_map,ferommis_gastos_api.group_integracion,1,0,0,0
+access_fleet_vehicle_integracion,fleet.vehicle integracion,fleet.model_fleet_vehicle,ferommis_gastos_api.group_integracion,1,0,0,0
+access_fleet_service_type_integracion,fleet.service.type integracion,fleet.model_fleet_service_type,ferommis_gastos_api.group_integracion,1,0,0,0
+access_fleet_log_services_integracion,fleet.vehicle.log.services integracion,fleet.model_fleet_vehicle_log_services,ferommis_gastos_api.group_integracion,1,1,1,0
+access_fleet_vehicle_model_integracion,fleet.vehicle.model integracion,fleet.model_fleet_vehicle_model,ferommis_gastos_api.group_integracion,1,0,0,0
+access_fleet_vehicle_brand_integracion,fleet.vehicle.model.brand integracion,fleet.model_fleet_vehicle_model_brand,ferommis_gastos_api.group_integracion,1,0,0,0
+access_voucher_supervisor,ferommis.gastos.voucher supervisor,model_ferommis_gastos_voucher,ferommis_gastos_api.group_supervisor,1,0,0,0
+access_voucher_integracion,ferommis.gastos.voucher integracion,model_ferommis_gastos_voucher,ferommis_gastos_api.group_integracion,1,1,1,0
+access_voucher_manager,ferommis.gastos.voucher manager,model_ferommis_gastos_voucher,account.group_account_manager,1,1,1,1

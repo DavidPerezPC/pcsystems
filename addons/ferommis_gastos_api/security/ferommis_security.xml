@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="module_category_ferommis" model="ir.module.category">
+        <field name="name">FEROMMIS</field>
+        <field name="description">Integración de gastos con DataPixel</field>
+        <field name="sequence">90</field>
+    </record>
+
+    <!-- En Odoo 19 los grupos ya no cuelgan de la categoría: cuelgan de un
+         privilegio, y el privilegio de la categoría. -->
+    <record id="privilege_ferommis_gastos" model="res.groups.privilege">
+        <field name="name">Gastos DataPixel</field>
+        <field name="category_id" ref="module_category_ferommis"/>
+    </record>
+
+    <!-- Grupo del usuario técnico de la API: sin acceso al backend, sólo los
+         permisos necesarios para aplicar un lote. -->
+    <record id="group_integracion" model="res.groups">
+        <field name="name">Integración de gastos (API)</field>
+        <field name="privilege_id" ref="privilege_ferommis_gastos"/>
+        <field name="comment">Usuario técnico de DataPixel. No debe tener acceso a la
+            interfaz de Odoo ni a información ajena al proceso de gastos.</field>
+        <!-- Lo mínimo para aplicar un lote sin sudo(): account.group_account_basic
+             crea y contabiliza facturas y líneas de extracto (Facturación sola no
+             puede crear líneas de extracto), y group_partner_manager da de alta
+             proveedores por RFC. -->
+        <field name="implied_ids" eval="[
+            (4, ref('account.group_account_basic')),
+            (4, ref('base.group_partner_manager')),
+        ]"/>
+    </record>
+
+    <!-- Grupo de contabilidad para operar el tablero de lotes. -->
+    <record id="group_supervisor" model="res.groups">
+        <field name="name">Supervisión de gastos FEROMMIS</field>
+        <field name="privilege_id" ref="privilege_ferommis_gastos"/>
+        <field name="implied_ids" eval="[(4, ref('account.group_account_invoice'))]"/>
+    </record>
+
+    <!-- Los lotes y la bitácora se acotan por compañía. -->
+    <record id="rule_batch_company" model="ir.rule">
+        <field name="name">Lotes: multicompañía</field>
+        <field name="model_id" ref="model_ferommis_gastos_batch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+</odoo>

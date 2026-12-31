@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_move_form_ferommis" model="ir.ui.view">
+        <field name="name">account.move.form.ferommis</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page string="Integración DataPixel" name="ferommis_integration"
+                      invisible="not ferommis_external_ref">
+                    <group>
+                        <group>
+                            <field name="ferommis_external_ref" readonly="1"/>
+                            <field name="ferommis_batch_id" readonly="1"/>
+                            <field name="ferommis_collaborator_code" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="ferommis_cfdi_uuid" readonly="1"/>
+                            <field name="ferommis_payment_method" readonly="1"/>
+                            <field name="ferommis_comprobado_at" readonly="1"/>
+                            <field name="ferommis_non_deductible" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="view_move_list_ferommis" model="ir.ui.view">
+        <field name="name">account.move.list.ferommis</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="ferommis_external_ref" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

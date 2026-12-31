@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_config_settings_ferommis" model="ir.ui.view">
+        <field name="name">res.config.settings.ferommis.gastos</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='analytic']" position="after">
+                <block title="Integración de gastos FEROMMIS"
+                       name="ferommis_gastos_api_block">
+                    <setting string="Diario de compras"
+                             help="Diario donde se crean las facturas de proveedor de los gastos recibidos de DataPixel.">
+                        <field name="ferommis_purchase_journal_id"/>
+                    </setting>
+                    <setting string="Cuenta de no deducibles"
+                             help="Regla 1 de DataPixel: todo el importe de un gasto no deducible va a esta cuenta. En FEROMMIS, 601.83.001.">
+                        <field name="ferommis_non_deductible_account_id"/>
+                    </setting>
+                    <setting string="Cuenta de funcionarios y empleados"
+                             help="Contrapartida del depósito del sobrante (RETORNO DE EFECTIVO) y del corte de mes. Conciliable. En FEROMMIS, 107.01.001.">
+                        <field name="ferommis_debtor_account_id"/>
+                    </setting>
+                    <setting string="Cuenta de ajuste de centavos"
+                             help="Recibe el importe de ajuste_edc, la diferencia contra el cargo del estado de cuenta.">
+                        <field name="ferommis_adjustment_account_id"/>
+                    </setting>
+                    <setting string="Cuenta de propina"
+                             help="Se usa cuando el gasto trae propina sin cuenta asignada. Vacío manda la propina a no deducibles.">
+                        <field name="ferommis_tip_account_id"/>
+                    </setting>
+                    <setting string="Tolerancia de centavos"
+                             help="Diferencia máxima entre lo que calcula Odoo y lo que envía DataPixel. Por debajo se acepta con advertencia; por encima se rechaza el lote.">
+                        <field name="ferommis_cent_tolerance"/>
+                    </setting>
+                    <setting string="Máximo de gastos por lote">
+                        <field name="ferommis_max_gastos_per_batch"/>
+                    </setting>
+                    <setting string="Tamaño máximo por comprobante (MB)">
+                        <field name="ferommis_max_attachment_mb"/>
+                    </setting>
+                    <setting string="Proxies de confianza"
+                             help="IPs cuyo encabezado X-Forwarded-For se considera fiable al validar el origen. Vacío usa la IP de la conexión.">
+                        <field name="ferommis_trusted_proxies"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

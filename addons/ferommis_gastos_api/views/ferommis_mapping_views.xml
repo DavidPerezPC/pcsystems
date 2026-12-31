@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Impuestos -->
+    <record id="view_tax_map_list" model="ir.ui.view">
+        <field name="name">ferommis.tax.map.list</field>
+        <field name="model">ferommis.tax.map</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="clave"/>
+                <field name="tasa" digits="[8, 6]"/>
+                <field name="tax_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_tax_map" model="ir.actions.act_window">
+        <field name="name">Mapeo de impuestos</field>
+        <field name="res_model">ferommis.tax.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_list">Mapee cada clave de impuesto de DataPixel.</p>
+            <p>Las claves son IVA16, IVA8, IVA0, EXENTO, RET_IVA, RET_ISR, IEPS e ISH.
+               ISH no requiere impuesto de Odoo: llega como línea con el producto ISH.</p>
+        </field>
+    </record>
+
+    <!-- Colaboradores -->
+    <record id="view_collaborator_map_list" model="ir.ui.view">
+        <field name="name">ferommis.collaborator.map.list</field>
+        <field name="model">ferommis.collaborator.map</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="codigo"/>
+                <field name="nombre"/>
+                <field name="partner_id"/>
+                <field name="analytic_account_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_collaborator_map" model="ir.actions.act_window">
+        <field name="name">Colaboradores</field>
+        <field name="res_model">ferommis.collaborator.map</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_list">Relacione cada colaborador de DataPixel
+               con su contacto y su cuenta analítica por omisión.</p>
+        </field>
+    </record>
+
+    <!-- Catálogo de productos para DataPixel -->
+    <record id="view_product_template_form_datapixel" model="ir.ui.view">
+        <field name="name">product.template.form.ferommis.datapixel</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="hr_expense.view_product_hr_expense_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='can_be_expensed']/.." position="after">
+                <span class="d-inline-flex" invisible="not can_be_expensed"
+                      groups="ferommis_gastos_api.group_supervisor">
+                    <label for="ferommis_codigo" class="me-2"/>
+                    <field name="ferommis_codigo" placeholder="Clave DataPixel"/>
+                    <field name="ferommis_behavior" class="ms-2"
+                           invisible="not ferommis_codigo"/>
+                </span>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_list_datapixel" model="ir.ui.view">
+        <field name="name">product.template.list.ferommis.datapixel</field>
+        <field name="model">product.template</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false">
+                <field name="name" readonly="1"/>
+                <field name="default_code" readonly="1" optional="hide"/>
+                <field name="type" readonly="1" optional="hide"/>
+                <field name="can_be_expensed"/>
+                <field name="ferommis_codigo"/>
+                <field name="ferommis_behavior"/>
+                <field name="property_account_expense_id"/>
+                <field name="categ_id" readonly="1" optional="show"/>
+                <field name="supplier_taxes_id" widget="many2many_tags" readonly="1"
+                       optional="hide"/>
+                <field name="ferommis_published" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_product_template_search_datapixel" model="ir.ui.view">
+        <field name="name">product.template.search.ferommis.datapixel</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='filter_to_sell']" position="after">
+                <filter name="ferommis_published" string="Publicados en DataPixel"
+                        domain="[('ferommis_published', '=', True)]"/>
+                <filter name="ferommis_sin_codigo" string="Gasto sin clave DataPixel"
+                        domain="[('can_be_expensed', '=', True), ('ferommis_codigo', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_product_catalog" model="ir.actions.act_window">
+        <field name="name">Catálogo DataPixel</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_product_template_list_datapixel"/>
+        <field name="search_view_id" ref="view_product_template_search_datapixel"/>
+        <field name="domain">[('can_be_expensed', '=', True)]</field>
+        <field name="context">{'search_default_ferommis_sin_codigo': 0}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_list">No hay productos marcados como gasto.</p>
+            <p>Un producto se publica en DataPixel cuando tiene «Puede ser un gasto» y una
+               clave DataPixel. Las comprobaciones solo aceptan productos publicados.</p>
+        </field>
+    </record>
+
+</odoo>
