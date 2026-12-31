@@ -34,8 +34,8 @@ Depende de `base`, `mail`, `account`, `analytic` y `l10n_mx`.
 1. **Contabilidad → Ajustes → Integración de gastos FEROMMIS**: diario de compras,
    cuenta de no deducibles (601.83.001), cuenta de ajuste de centavos, tolerancia.
 2. **Gastos FEROMMIS → Configuración → Colaboradores**: un renglón por colaborador de
-   DataPixel con su cuenta analítica. Fondo y diario de efectivo sólo para quienes
-   manejan efectivo.
+   DataPixel con su contacto y su cuenta analítica. Odoo asigna la clave (`COL-0001`…);
+   DataPixel recibe el par ID + clave en `GET /catalogos` y lo manda al abrir cada lote.
 3. **→ Tipos de gasto**: la clave de DataPixel contra el producto y la cuenta de Odoo.
    Para Hotel, además la cuenta de ISH (602.49.012).
 4. **→ Impuestos**: cada clave (`IVA16`, `IVA8`, `IVA0`, `EXENTO`, `RET_IVA`,

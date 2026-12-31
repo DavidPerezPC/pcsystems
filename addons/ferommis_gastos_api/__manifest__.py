@@ -1,6 +1,6 @@
 {
     "name": "FEROMMIS - Integración de gastos DataPixel",
-    "version": "19.0.5.0.0",
+    "version": "19.0.5.1.0",
     "summary": "Recibe de DataPixel los lotes de comprobación (reembolsos) y sus "
     "comprobaciones una por una: línea de extracto, facturas de proveedor y conciliación",
     "author": "PC Systems",
@@ -21,6 +21,7 @@
     "data": [
         "security/ferommis_security.xml",
         "security/ir.model.access.csv",
+        "data/ir_sequence.xml",
         "data/ir_cron.xml",
         "views/ferommis_api_client_views.xml",
         "views/ferommis_api_log_views.xml",

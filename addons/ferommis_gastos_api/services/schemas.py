@@ -137,10 +137,12 @@ def validate_lot(payload):
     if moneda != "MXN":
         raise ApiError("VAL_004", _("Solo se aceptan lotes en MXN"), ref=ref, field="moneda")
 
+    colaborador_id, colaborador_codigo = reference(payload, "colaborador", ref=ref)
     journal_id, journal_code = reference(payload, "journal", ref=ref, code_key="journal_code")
     result = {
         "external_id": external_id,
-        "colaborador_codigo": require(payload, "colaborador_codigo", ref=ref),
+        "colaborador_id": colaborador_id,
+        "colaborador_codigo": colaborador_codigo,
         "journal_id": journal_id,
         "journal_code": journal_code,
         "fecha": to_date(payload.get("fecha"), "fecha", ref=ref),

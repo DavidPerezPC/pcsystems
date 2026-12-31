@@ -36,11 +36,29 @@ class TestApiLotes(FerommisApiCase):
         self.assertEqual(body["error"]["code"], "NOT_FOUND")
 
     def test_colaborador_sin_mapeo(self):
+        missing_id = self.collaborator.search([], order="id desc", limit=1).id + 1000
         status, body = self._call(
-            "/lotes", lot_payload(self.journal, colaborador_codigo="NO-EXISTE"), method="POST"
+            "/lotes", lot_payload(self.journal, colaborador_id=missing_id), method="POST"
         )
         self.assertEqual(status, 422)
         self.assertEqual(body["error"]["code"], "VAL_021")
+
+    def test_colaborador_clave_desactualizada(self):
+        """El ID decide; la clave que no corresponde se reporta con la vigente."""
+        status, body = self._call(
+            "/lotes", lot_payload(self.journal, colaborador_codigo="COL-VIEJA"), method="POST"
+        )
+        self.assertEqual(status, 422, body)
+        self.assertEqual(body["error"]["code"], "VAL_022")
+        detail = body["error"]["details"][0]
+        self.assertEqual((detail["tipo"], detail["codigo_odoo"]), ("colaborador", "COL-T01"))
+
+    def test_colaborador_par_incompleto(self):
+        payload = lot_payload(self.journal)
+        del payload["colaborador_id"]
+        status, body = self._call("/lotes", payload, method="POST")
+        self.assertEqual(status, 422, body)
+        self.assertEqual(body["error"]["code"], "VAL_003")
 
     def test_rutas_pendientes_responden_srv_002(self):
         for path in ("/lotes/X/cierre", "/lotes/X/corte",
@@ -123,6 +141,7 @@ class TestCatalogo(FerommisApiCase):
         analytic = next(a for a in data["analiticas"] if a["codigo"] == "T99001")
         self.assertEqual(analytic["id"], self.analytic.id)
         collaborator = next(c for c in data["colaboradores"] if c["codigo"] == "COL-T01")
+        self.assertEqual(collaborator["id"], self.collaborator.id)
         self.assertEqual(
             (collaborator["analitica_id"], collaborator["analitica_codigo"]),
             (self.analytic.id, "T99001"),

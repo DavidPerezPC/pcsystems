@@ -37,9 +37,13 @@ def setup_lot_fixtures(cls):
 
 
 def lot_payload(journal, **overrides):
-    """Payload de `POST /lotes` con el par ID + clave del diario de la prueba (5.1.2)."""
+    """Payload de `POST /lotes` con los pares ID + clave del colaborador y del diario (5.1.2)."""
+    collaborator = journal.env["ferommis.collaborator.map"].search(
+        [("codigo", "=", "COL-T01")], limit=1
+    )
     payload = {
         "external_id": "FERO-LOTE-T512",
+        "colaborador_id": collaborator.id,
         "colaborador_codigo": "COL-T01",
         "journal_id": journal.id,
         "journal_code": journal.code,

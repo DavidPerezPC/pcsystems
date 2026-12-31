@@ -11,7 +11,10 @@
 > DataPixel v1.0, 14/12/2026 — L.I. Rafael Contreras Inzunza.
 > Autor técnico: David Pérez — PC Systems IT Advisory.
 
-**Versión de esta spec: 3.7** (31/12/2026; fase 5 entregada, sección 17). La 3.7 resuelve la
+**Versión de esta spec: 3.8** (31/12/2026; fase 5 entregada, sección 17). La 3.8 hace del
+**colaborador** una referencia más por par (`colaborador_id` + `colaborador_codigo`, 5.1.2): la clave
+la asigna Odoo (secuencia `COL-0001`…) y DataPixel la recibe en `GET /catalogos` y guarda la relación
+con su propio colaborador. La 3.7 resuelve la
 **gasolina** (5.3.3): la factura se parte en base gravada y parte no objeto (clave `NO_OBJETO`), las dos
 con el mismo producto, y cada línea puede llevar un **vehículo de la flotilla de Odoo** (par
 `vehiculo_id` + `vehiculo_codigo`). La 3.6 parte de la pantalla
@@ -282,7 +285,7 @@ El resto igual. Ambos módulos ya están instalados en FEROMMIS.
 | `proveedores` | `res.partner` | Clave natural: `vat` (RFC) |
 | `lineas[].producto_id` + `producto_codigo` | `product.product` | Producto **publicado** a DataPixel; clave = `ferommis_codigo` (5.1.1, 5.1.2) |
 | `cuenta_id` + `cuenta_codigo` | `account.account` | Por ID; la clave confirma `code` (5.1.2) |
-| Colaborador (`colaborador_codigo`) | `res.partner` (contacto de la línea) + analítica por omisión | Vía `ferommis.collaborator.map`. Es la única referencia solo por clave: la clave es de DataPixel |
+| Colaborador (`colaborador_id` + `colaborador_codigo`) | `res.partner` (contacto de la línea) + analítica por omisión | Vía `ferommis.collaborator.map`; ID del mapeo y clave que asigna Odoo (5.1.2) |
 | Analítica del gasto (`analitica_id` + `analitica_codigo`) | `account.analytic.account` | Por ID; la clave confirma `code` (ej. `030313`). Viene en la comprobación |
 
 #### 5.1.1 El catálogo de productos
@@ -352,6 +355,7 @@ que **toda referencia a un catálogo viaja como par**: el ID de Odoo y la clave,
 
 | Par | Clave que confirma | Dónde |
 |---|---|---|
+| `colaborador_id` + `colaborador_codigo` | `ferommis.collaborator.map.codigo` (lo asigna Odoo) | Lote (6.1) |
 | `journal_id` + `journal_code` | `account.journal.code` | Lote (6.1); depósito (5.4.1) |
 | `analitica_id` + `analitica_codigo` | `account.analytic.account.code` | Comprobación (5.3, 5.4) |
 | `producto_id` + `producto_codigo` | `ferommis_codigo` del producto | Cada línea (5.3, 5.4, 5.4.1) |
@@ -365,7 +369,8 @@ Reglas:
    → `VAL_003` con `field` = el que falta.
 2. El ID es un **entero JSON** positivo (no cadena); si no → `VAL_004`.
 3. **El ID decide**: el registro se busca por ID dentro de lo que el catálogo publica (compañía,
-   publicado, tipo de diario…). Fuera de eso cuenta como inexistente: `VAL_021` para la analítica,
+   publicado, tipo de diario…). Fuera de eso cuenta como inexistente: `VAL_021` para la analítica y
+   el colaborador (mapeo inexistente, de otra compañía o archivado),
    `VAL_022` para producto, cuenta y diario (los mismos códigos que antes daba la clave).
 4. **La clave confirma**: si no es la clave vigente del registro → `VAL_022` con
    `details: [{tipo, id, codigo, codigo_odoo, motivo}]`. Es la señal de que el catálogo de DataPixel
@@ -373,8 +378,11 @@ Reglas:
 5. Todas las referencias se resuelven antes de escribir y sus problemas se reportan juntos (6.2,
    paso 5).
 
-El **colaborador** sigue solo por `colaborador_codigo`: esa clave es de DataPixel y la resuelve
-`ferommis.collaborator.map`. Los **impuestos** tampoco llevan ID: no los escoge el colaborador de un
+El **colaborador** (v3.8, 31/12/2026) es un par como los demás. Contabilidad da de alta en Odoo cada
+colaborador de DataPixel (Gastos FEROMMIS → Configuración → Colaboradores: contacto y analítica por
+omisión) y **Odoo le asigna la clave** con la secuencia `COL-0001`, `COL-0002`…; el catálogo la publica
+con el ID del mapeo. DataPixel relaciona su colaborador con ese par una sola vez y lo manda al abrir
+cada lote. Así ninguna de las dos partes depende de una clave capturada a mano en la otra. Los **impuestos** tampoco llevan ID: no los escoge el colaborador de un
 catálogo, salen del CFDI (`clave` + `tasa`, 5.3) y se validan contra el XML.
 
 **Los IDs son de cada base.** Una copia de pruebas comparte los IDs de producción hasta el día en que
@@ -387,7 +395,7 @@ reemplaza el suyo. La regla 4 detecta el caso si se olvida.
 | Campo del payload | Destino | Regla |
 |---|---|---|
 | `external_id` | `ferommis.gastos.batch.external_id` y `ferommis_external_ref` de la línea | Único por compañía. Clave de idempotencia del lote. |
-| `colaborador_codigo` | `partner_id` de la línea; analítica por omisión | Vía `ferommis.collaborator.map` (`partner_id`, `analytic_account_id`). Sin mapeo → `VAL_021`. |
+| `colaborador_id` + `colaborador_codigo` | `partner_id` de la línea; analítica por omisión | Obligatorios (5.1.2). Vía `ferommis.collaborator.map` (`partner_id`, `analytic_account_id`). ID inexistente → `VAL_021`; clave que no corresponde → `VAL_022` con `codigo_odoo`. |
 | `journal_id` + `journal_code` | `journal_id` de la línea | Obligatorios (5.1.2). Hoy `BAJIO`. Debe ser diario de tipo banco o efectivo con cuenta transitoria; si no → `VAL_022`. |
 | `fecha` | `date` de la línea | Fecha del reembolso. |
 | `descripcion` | `payment_ref` | Ej. `REEMBOLSO ING. LEOPOLDO NAVARRO 09-15 NOVIEMBRE 2026`. Sin descripción se arma con colaborador y periodo. |
@@ -671,7 +679,8 @@ Envoltura de respuesta, idéntica en todos los endpoints:
 ```json
 {
   "external_id": "FERO-LOTE-512",
-  "colaborador_codigo": "COL-0084",
+  "colaborador_id": 7,
+  "colaborador_codigo": "COL-0007",
   "journal_id": 12,
   "journal_code": "BAJIO",
   "fecha": "2026-11-15",
@@ -690,7 +699,7 @@ Envoltura de respuesta, idéntica en todos los endpoints:
   "data": {
     "lote": "FERO-LOTE-512", "batch_id": 41, "statement_line_id": 24631,
     "move_name": "BAJIO/2026/01294", "estado": "abierto",
-    "colaborador": "COL-0084", "journal_id": 12, "journal_code": "BAJIO", "fecha": "2026-11-15",
+    "colaborador": "COL-0007", "colaborador_id": 7, "journal_id": 12, "journal_code": "BAJIO", "fecha": "2026-11-15",
     "importe": "22265.35", "comprobado": "0.00", "pendiente": "22265.35"
   },
   "error": null, "warnings": [], "request_id": "…" }
@@ -864,8 +873,8 @@ Todo lo que DataPixel puede referir sale con **`id` y `codigo`**, el par que lue
 - **`cuenta_no_deducibles`**: `{id, codigo, nombre}` de la cuenta de ajustes (601.83.001).
 - **`cuentas`**: `{id, codigo, nombre}` de las cuentas de gasto de la compañía (tipos gasto y costo
   directo: 124 en `ferommis261120`), para `cuenta_id` de una línea o de la propina.
-- **`colaboradores`**: `codigo`, `nombre` y su analítica por omisión (`analitica_id`,
-  `analitica_codigo`).
+- **`colaboradores`**: `{id, codigo, nombre}` del mapeo (la clave la asigna Odoo) y su analítica por
+  omisión (`analitica_id`, `analitica_codigo`).
 - **`analiticas`**: `{id, codigo, nombre, plan}` de las que tienen código.
 - **`diarios`**: `{id, codigo, nombre, tipo}` de banco y efectivo.
 - **`vehiculos`**: `{id, codigo, placa, modelo}` de la flotilla (`codigo` = nombre en Odoo, 5.3.3).
@@ -878,7 +887,7 @@ Todo lo que DataPixel puede referir sale con **`id` y `codigo`**, el par que lue
                    "impuestos": ["IVA16"], "activo": true } ],
   "cuenta_no_deducibles": { "id": 845, "codigo": "601.83.001", "nombre": "No deducibles" },
   "cuentas": [ { "id": 790, "codigo": "602.49.003", "nombre": "Hospedaje" } ],
-  "colaboradores": [ { "codigo": "COL-0084", "nombre": "LEOPOLDO NAVARRO",
+  "colaboradores": [ { "id": 7, "codigo": "COL-0007", "nombre": "LEOPOLDO NAVARRO",
                        "analitica_id": 54, "analitica_codigo": "030318" } ],
   "analiticas": [ { "id": 54, "codigo": "030318", "nombre": "030318 …", "plan": "…" } ],
   "diarios": [ { "id": 12, "codigo": "BAJIO", "nombre": "BANCO BAJIO", "tipo": "bank" } ],
@@ -1047,7 +1056,7 @@ Ya no hay paginación de lotes.
 | `VAL_003` | 422 | Campo requerido ausente (incluye un ID sin su clave o una clave sin su ID, 5.1.2) |
 | `VAL_004` | 422 | Tipo o formato inválido (incluye moneda distinta de MXN e ID que no es entero positivo) |
 | `VAL_020` | 422 | `rfc_receptor` no corresponde a la compañía |
-| `VAL_021` | 422 | Colaborador sin mapeo, o ID de cuenta analítica inexistente |
+| `VAL_021` | 422 | ID de colaborador o de cuenta analítica inexistente |
 | `VAL_022` | 422 | Cuenta contable, producto (inexistente o no publicado) o diario no resuelve por su ID, o **la clave no corresponde al ID** (`details[].codigo_odoo`, 5.1.2) |
 | `VAL_023` | 422 | Clave de impuesto sin mapeo en Odoo |
 | `VAL_024` | 422 | Forma de pago SAT desconocida |
@@ -1087,6 +1096,8 @@ reintentar.
 > depósito, `analitica_id`, `producto_id`, `cuenta_id` (línea y propina). `GET /catalogos` agrega
 > `id` en todas sus listas, la lista `cuentas`, y `cuenta_no_deducibles` pasa de cadena a
 > `{id, codigo, nombre}`. La respuesta de `POST/GET /lotes` agrega `journal_id`.
+> Con la v3.8: `POST /lotes` exige `colaborador_id` + `colaborador_codigo`; `colaboradores` del
+> catálogo agrega `id` y la clave es la que asigna Odoo; la respuesta del lote agrega `colaborador_id`.
 
 ---
 
@@ -1123,8 +1134,9 @@ idempotencia de negocio (5.7) se resuelve contra él y alimenta el detalle del l
 
 ### `ferommis.collaborator.map`
 
-`codigo`, `nombre`, **`partner_id`** (contacto del colaborador, para la línea), `analytic_account_id`
-(analítica por omisión), `company_id`, `active`. Los campos de fondo de efectivo
+`codigo` (lo asigna Odoo al crear, secuencia `ferommis.collaborator.map` → `COL-0001`…; solo lectura en
+la vista; único por compañía), `nombre`, **`partner_id`** (contacto del colaborador, para la línea),
+`analytic_account_id` (analítica por omisión), `company_id`, `active`. Los campos de fondo de efectivo
 (`cash_account_id`, `cash_journal_id`) quedan sin uso en la v3.
 
 ### `product.template` (extensión): el catálogo
@@ -1190,7 +1202,8 @@ Cada punto, un test.
 6. `POST /lotes` → línea de extracto en BAJIO por −importe, contacto = colaborador, todo el importe en
    la transitoria; lote `abierto`, pendiente = importe.
 7. Mismo lote reenviado idéntico → 200 con el existente; con otro importe o diario → `BIZ_011`.
-8. Colaborador sin mapeo → `VAL_021`; diario inexistente o de compras → `VAL_022`; nada se crea.
+8. `colaborador_id` inexistente → `VAL_021`; su clave no corresponde → `VAL_022`; mapeo nuevo sin
+   clave → Odoo asigna `COL-NNNN`; diario inexistente o de compras → `VAL_022`; nada se crea.
    `journal_id` sin `journal_code` (o al revés) → `VAL_003`; ID no entero → `VAL_004`; clave que no
    corresponde al ID → `VAL_022` con `codigo_odoo` (5.1.2).
 9. La línea de un lote abierto no la toca el cron de autoconciliación.
@@ -1413,6 +1426,11 @@ No implementar sin autorización explícita:
 ---
 
 ## 17. Estado del código contra esta spec (31/12/2026)
+
+**Ajuste v3.8** (31/12/2026, versión 19.0.5.1.0, **92 tests en verde**): clave automática del
+colaborador (`data/ir_sequence.xml`, `create`), `id` en `colaboradores` del catálogo, par
+`colaborador_id` + `colaborador_codigo` en `POST /lotes` resuelto con `ReferenceResolver`, `BIZ_011`
+compara `colaborador_id`, la respuesta del lote trae `colaborador_id`.
 
 **Fase 5 entregada** (31/12/2026, versión 19.0.5.0.0, **89 tests en verde**; se suma
 `test_voucher_kinds`). Prueba de humo en la copia (rollback): lote de 5,000.00 en BAJIO para Leopoldo

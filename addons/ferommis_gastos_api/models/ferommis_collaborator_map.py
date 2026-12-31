@@ -1,4 +1,6 @@
-from odoo import fields, models
+from odoo import api, fields, models
+
+SEQUENCE_CODE = "ferommis.collaborator.map"
 
 
 class FerommisCollaboratorMap(models.Model):
@@ -10,7 +12,11 @@ class FerommisCollaboratorMap(models.Model):
     codigo = fields.Char(
         required=True,
         index=True,
-        help="Código del colaborador tal como lo envía DataPixel (colaborador_codigo).",
+        copy=False,
+        default=lambda self: self.env._("Nuevo"),
+        help="Clave que asigna Odoo (secuencia COL-0001…). DataPixel la recibe en el "
+        "catálogo y la manda junto con el ID al abrir un lote (colaborador_id + "
+        "colaborador_codigo).",
     )
     nombre = fields.Char()
     partner_id = fields.Many2one(
@@ -30,6 +36,14 @@ class FerommisCollaboratorMap(models.Model):
         "res.company", required=True, default=lambda self: self.env.company
     )
     active = fields.Boolean(default=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        new = self.env._("Nuevo")
+        for vals in vals_list:
+            if not vals.get("codigo") or vals["codigo"] == new:
+                vals["codigo"] = self.env["ir.sequence"].sudo().next_by_code(SEQUENCE_CODE)
+        return super().create(vals_list)
 
     _codigo_company_uniq = models.Constraint(
         "UNIQUE(codigo, company_id)",

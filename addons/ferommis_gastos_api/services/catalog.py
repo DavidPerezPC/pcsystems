@@ -102,13 +102,14 @@ class CatalogService:
     def _collaborators(self):
         return [
             {
+                "id": item.id,
                 "codigo": item.codigo,
                 "nombre": item.nombre or item.partner_id.name or "",
                 "analitica_id": item.analytic_account_id.id or None,
                 "analitica_codigo": item.analytic_account_id.code or None,
             }
             for item in self.env["ferommis.collaborator.map"].search(
-                [("company_id", "=", self.company.id)]
+                [("company_id", "=", self.company.id)], order="id"
             )
         ]
 

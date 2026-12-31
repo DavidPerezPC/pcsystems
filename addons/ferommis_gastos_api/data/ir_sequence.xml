@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Clave de colaborador que asigna Odoo y DataPixel recibe en el catálogo. -->
+    <record id="seq_collaborator_map" model="ir.sequence">
+        <field name="name">Colaboradores DataPixel</field>
+        <field name="code">ferommis.collaborator.map</field>
+        <field name="prefix">COL-</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

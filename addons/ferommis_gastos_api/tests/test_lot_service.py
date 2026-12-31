@@ -94,14 +94,26 @@ class TestLotService(TransactionCase):
         self.assertEqual({d["campo"] for d in error.details}, {"importe", "fecha"})
 
     def test_08_colaborador_sin_mapeo(self):
+        missing_id = self.collaborator.search([], order="id desc", limit=1).id + 1000
         error = self._error(
-            lot_payload(self.journal, colaborador_codigo="NO-EXISTE", journal_code="NOPE")
+            lot_payload(self.journal, colaborador_id=missing_id, journal_code="NOPE")
         )
         self.assertEqual(error.code, "VAL_021")
         self.assertEqual(len(error.details), 2, "reporta colaborador y diario juntos")
         self.assertFalse(
             self.env["ferommis.gastos.batch"].search([("external_id", "=", "FERO-LOTE-T512")])
         )
+
+    def test_08_clave_automatica_del_colaborador(self):
+        """Odoo pone la clave: sin código (o con el «Nuevo» del formulario) toma la secuencia."""
+        Map = self.env["ferommis.collaborator.map"]
+        vals = {"partner_id": self.partner.id, "analytic_account_id": self.analytic.id}
+        first = Map.create(dict(vals))
+        second = Map.create(dict(vals, codigo=Map.default_get(["codigo"])["codigo"]))
+        for record in (first, second):
+            self.assertRegex(record.codigo, r"^COL-\d{4,}$")
+        self.assertNotEqual(first.codigo, second.codigo)
+        self.assertEqual(Map.create(dict(vals, codigo="MANUAL-1")).codigo, "MANUAL-1")
 
     def test_08_diario_inexistente_o_de_compras(self):
         missing_id = self.env["account.journal"].search([], order="id desc", limit=1).id + 1000

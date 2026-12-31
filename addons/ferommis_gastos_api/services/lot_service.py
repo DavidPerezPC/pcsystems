@@ -91,6 +91,7 @@ class LotService:
             "move_name": line.move_id.name or None,
             "estado": batch.state,
             "colaborador": batch.collaborator_id.codigo,
+            "colaborador_id": batch.collaborator_id.id,
             "journal_id": batch.journal_id.id,
             "journal_code": batch.journal_id.code,
             "fecha": batch.date.isoformat(),
@@ -125,17 +126,16 @@ class LotService:
     def _resolve(self, data):
         """Colaborador y diario. Reporta los dos faltantes de una vez."""
         ref = data["external_id"]
-        missing = []
-
-        collaborator = self.env["ferommis.collaborator.map"].search(
-            [("codigo", "=", data["colaborador_codigo"]), ("company_id", "=", self.company.id)],
-            limit=1,
-        )
-        if not collaborator:
-            missing.append({"tipo": "colaborador", "codigo": data["colaborador_codigo"],
-                            "code": "VAL_021"})
-
         resolver = ReferenceResolver(self.env, self.company)
+        collaborator = resolver.resolve(
+            "ferommis.collaborator.map",
+            data["colaborador_id"],
+            data["colaborador_codigo"],
+            tipo="colaborador",
+            code_of=lambda c: c.codigo,
+            domain=[("company_id", "=", self.company.id)],
+            unknown_code="VAL_021",
+        )
         journal = resolver.resolve(
             "account.journal",
             data["journal_id"],
@@ -145,8 +145,7 @@ class LotService:
             domain=[("company_id", "=", self.company.id)],
             check=self._journal_problem,
         )
-        missing += resolver.problems
-
+        missing = resolver.problems
         if missing:
             code = "VAL_021" if any(m["code"] == "VAL_021" for m in missing) else "VAL_022"
             raise ApiError(
@@ -168,6 +167,7 @@ class LotService:
     def _differences(self, batch, data):
         """Campos del payload que no coinciden con el lote ya registrado (BIZ_011)."""
         current = {
+            "colaborador_id": batch.collaborator_id.id,
             "colaborador_codigo": batch.collaborator_id.codigo,
             "journal_id": batch.journal_id.id,
             "journal_code": batch.journal_id.code,

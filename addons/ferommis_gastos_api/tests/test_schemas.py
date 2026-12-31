@@ -40,6 +40,7 @@ class TestSchemas(TransactionCase):
     def _lote(self, **overrides):
         payload = {
             "external_id": "FERO-LOTE-512",
+            "colaborador_id": 84,
             "colaborador_codigo": "COL-0084",
             "journal_id": 12,
             "journal_code": "BAJIO",
@@ -64,9 +65,10 @@ class TestSchemas(TransactionCase):
         self.assertEqual(data["importe"], Decimal("22265.35"))
         self.assertEqual(data["fecha"].isoformat(), "2026-11-15")
         self.assertEqual((data["journal_id"], data["journal_code"]), (12, "BAJIO"))
+        self.assertEqual((data["colaborador_id"], data["colaborador_codigo"]), (84, "COL-0084"))
 
     def test_lote_sin_campos_requeridos(self):
-        for key in ("external_id", "colaborador_codigo", "journal_id", "journal_code", "fecha",
+        for key in ("external_id", "colaborador_id", "colaborador_codigo", "journal_id", "journal_code", "fecha",
                     "importe"):
             payload = self._lote()
             del payload[key]
